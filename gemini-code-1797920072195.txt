@@ -1,0 +1,19 @@
+pemudahcaramon-mhs-kk5/
+├── .nojekyll                # Empty file so GitHub Pages serves everything as-is
+├── index.html               # Below
+├── style.css                # Below
+├── manifest.json            # Generated above
+├── README.md                # Below
+├── assets/
+│   ├── icon-192.png         # Generated above
+│   ├── icon-512.png         # Generated above
+│   ├── favicon.png          # Generated above
+│   └── badge-mhs.svg        # Generated above
+├── data/
+│   └── roster.js            # Generated above (all 40 PMs + Advisors + Aizat Amdan)
+└── js/
+    ├── audio.js             # Generated above (Web Audio chiptune loops & SFX)
+    ├── sprites.js           # Generated above (GBA tiles, 4-dir sprites, battle portraits)
+    ├── map.js               # Below (rotated 90° CW KK5 56×42 tile map + compass)
+    ├── battle.js            # Below (turn-based engine, 7-type cycle, MT & multi-phase Boss)
+    └── game.js              # Below (title/setup/camera/touch controls/localStorage)

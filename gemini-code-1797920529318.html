@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14213d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PM MHS KK5" />
+  <title>PemudahcaraMon: MHS KK5</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="shell">
+    <!-- Top Status Bar -->
+    <header id="topbar">
+      <div class="brand">
+        <img src="./assets/favicon.png" alt="Logo" class="brand-icon" />
+        <span class="brand-name">PemudahcaraMon: MHS KK5</span>
+      </div>
+      <div class="top-actions">
+        <span id="stamp-pill" class="hud-pill" title="Biro Stamps">Cop <strong>0</strong>/7</span>
+        <button id="btn-mute" class="hud-pill hud-btn" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </header>
+
+    <!-- Zoomed-In GBA Camera Viewport -->
+    <main id="screen-wrap">
+      <canvas id="world-canvas"></canvas>
+
+      <!-- Subtle Zone Name Popup -->
+      <div id="zone-toast" class="hidden" role="status" aria-live="polite"></div>
+
+      <!-- Optional Objective Compass (NOT a full map) -->
+      <button id="compass-pill" class="hidden" type="button" title="Toggle Objective Hint">
+        <span id="compass-arrow">▲</span>
+        <span id="compass-text">Kak Lin</span>
+      </button>
+
+      <!-- Exclamation Alert Bubble (drawn over DOM center when triggered) -->
+      <div id="alert-pop" class="hidden">!</div>
+
+      <!-- RPG Dialogue Box Overlay -->
+      <div id="dialog-box" class="rpg-box hidden" role="dialog" aria-live="polite">
+        <div id="dialog-speaker" class="hidden"></div>
+        <p id="dialog-text"></p>
+        <div id="dialog-choices" class="hidden"></div>
+        <span id="dialog-next">▼</span>
+      </div>
+
+      <!-- Title Screen Overlay -->
+      <section id="title-screen" class="screen-overlay">
+        <div class="title-card">
+          <img src="./assets/badge-mhs.svg" alt="MHS KK5 Badge" class="title-badge" />
+          <h1>PemudahcaraMon</h1>
+          <p class="subtitle">MHS KK5 • Universiti Malaya</p>
+          <p class="title-prompt">"Do you want to be a PM?"</p>
+          <div class="title-btns">
+            <button id="btn-continue" class="rpg-btn primary" type="button" disabled>Continue</button>
+            <button id="btn-new-game" class="rpg-btn accent" type="button">New Game</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Character Setup Screen -->
+      <section id="setup-screen" class="screen-overlay hidden">
+        <div class="panel-card">
+          <h2>Freshman Setup</h2>
+          <label class="field-label" for="player-name-input">Your Name</label>
+          <input id="player-name-input" type="text" maxlength="14" placeholder="e.g. Amir / Aina" autocomplete="off" />
+
+          <div class="field-label">Gender / Avatar</div>
+          <div id="avatar-grid" class="choice-grid"></div>
+
+          <div class="field-label">Starting Biro (Sets Starter Type)</div>
+          <div id="biro-grid" class="choice-grid biro-grid"></div>
+          <p id="biro-desc" class="micro-note"></p>
+
+          <div class="panel-actions">
+            <button id="btn-setup-back" class="rpg-btn" type="button">Back</button>
+            <button id="btn-setup-next" class="rpg-btn accent" type="button">Next →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Screen -->
+      <section id="howto-screen" class="screen-overlay hidden">
+        <div class="panel-card">
+          <h2>How to Play</h2>
+          <ul class="howto-list">
+            <li><strong>Goal:</strong> Earn all <strong>7 Biro Stamps</strong> across KK5, clear the <strong>4 MT Elite Four</strong> battles, and defeat Final Boss <strong>Aizat Amdan</strong>.</li>
+            <li><strong>Gyms &amp; Advisors:</strong> Defeat each Biro's Ahli PMs to unlock its <strong>Ketua Unit</strong>. Visit <strong>Kak Lin</strong>, <strong>Kak Kirah</strong> (Block F), and <strong>Master</strong> (Rumah Pengetua) for buffs &amp; items.</li>
+            <li><strong>Rest Spots:</strong> Recover full <strong>Tenaga</strong> for free at <strong>Kafe Griyasari</strong> or <strong>Surau</strong>.</li>
+            <li><strong>Type Cycle (1.75× / 0.6×):</strong><br/><code>DNK &gt; Suksen &gt; KDM &gt; TechLog &gt; MulPub &gt; PNP &gt; PTTK &gt; DNK</code></li>
+            <li><strong>Squad:</strong> After beating an Ahli PM, recruit up to <strong>1 ally per Biro</strong> (max active party of 6).</li>
+            <li><strong>Controls:</strong> Mobile D-Pad + A/B/Menu, or Desktop Arrows/WASD + Z/Enter/Space (A), X/Esc (B), M/Tab (Menu).</li>
+          </ul>
+          <p class="save-warning">
+            Add this site to your phone's home screen for the best full-screen app experience. Progress auto-saves in this browser via localStorage—avoid clearing site data or using incognito mode.
+          </p>
+          <button id="btn-start-journey" class="rpg-btn accent full" type="button">Start MHS Journey!</button>
+        </div>
+      </section>
+
+      <!-- Turn-Based Battle Screen -->
+      <section id="battle-screen" class="screen-overlay hidden" aria-modal="true" role="dialog">
+        <div id="battle-shell">
+          <div id="battle-field">
+            <div id="battle-banner" class="hidden"></div>
+
+            <!-- Enemy Status -->
+            <div class="fighter-hud enemy-hud">
+              <div class="fighter-row">
+                <strong id="enemy-name">Enemy</strong>
+                <span id="enemy-lv">Lv.5</span>
+              </div>
+              <div class="fighter-meta">
+                <span id="enemy-type" class="type-chip">DNK</span>
+                <span id="enemy-role">Ahli</span>
+                <span id="enemy-status" class="status-chip"></span>
+              </div>
+              <div class="hp-bar-wrap">
+                <span class="hp-label">TENAGA</span>
+                <div class="hp-track"><div id="enemy-hp-fill" class="hp-fill"></div></div>
+              </div>
+              <div id="enemy-hp-num" class="hp-num">100/100</div>
+            </div>
+
+            <!-- Sprites -->
+            <div class="enemy-stage">
+              <div class="stage-shadow"></div>
+              <canvas id="battle-enemy-canvas" width="160" height="160"></canvas>
+            </div>
+            <div class="player-stage">
+              <div class="stage-shadow"></div>
+              <canvas id="battle-player-canvas" width="160" height="160"></canvas>
+            </div>
+
+            <!-- Player Status -->
+            <div class="fighter-hud player-hud">
+              <div class="fighter-row">
+                <strong id="player-unit-name">Player</strong>
+                <span id="player-unit-lv">Lv.5</span>
+              </div>
+              <div class="fighter-meta">
+                <span id="player-unit-type" class="type-chip">PTTK</span>
+                <span id="player-unit-status" class="status-chip"></span>
+              </div>
+              <div class="hp-bar-wrap">
+                <span class="hp-label">TENAGA</span>
+                <div class="hp-track"><div id="player-hp-fill" class="hp-fill"></div></div>
+              </div>
+              <div id="player-hp-num" class="hp-num">72/72</div>
+              <div class="xp-track"><div id="player-xp-fill" class="xp-fill"></div></div>
+            </div>
+          </div>
+
+          <!-- Battle Message + Menus -->
+          <div id="battle-ui">
+            <p id="battle-log">A challenger steps forward!</p>
+
+            <div id="battle-root-menu" class="battle-grid">
+              <button id="b-fight" class="b-btn primary" type="button">FIGHT</button>
+              <button id="b-bag" class="b-btn" type="button">BAG</button>
+              <button id="b-party" class="b-btn" type="button">SQUAD</button>
+              <button id="b-run" class="b-btn muted" type="button">RUN</button>
+            </div>
+
+            <div id="battle-moves-menu" class="battle-grid hidden"></div>
+            <div id="battle-sub-menu" class="battle-sub hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overworld Menu Drawer (Party / Bag / Stamps / Compass / Save) -->
+      <section id="menu-screen" class="screen-overlay hidden" aria-modal="true" role="dialog">
+        <div class="panel-card menu-card">
+          <div class="menu-header">
+            <h2>MHS Menu</h2>
+            <button id="btn-menu-close" class="hud-pill hud-btn" type="button">Close</button>
+          </div>
+          <div class="menu-tabs">
+            <button class="tab-btn active" data-tab="stamps" type="button">Stamps</button>
+            <button class="tab-btn" data-tab="squad" type="button">Squad</button>
+            <button class="tab-btn" data-tab="bag" type="button">Bag</button>
+            <button class="tab-btn" data-tab="info" type="button">Guide</button>
+          </div>
+          <div id="menu-body"></div>
+        </div>
+      </section>
+
+      <!-- Hall of Fame Victory Screen -->
+      <section id="hof-screen" class="screen-overlay hidden">
+        <div class="panel-card hof-card">
+          <img src="./assets/badge-mhs.svg" alt="MHS KK5 Completion Badge" class="hof-badge" />
+          <h2>HALL OF FAME</h2>
+          <p class="hof-sub">MHS KK5 Champion!</p>
+          <div id="hof-summary"></div>
+          <div id="hof-squad" class="hof-squad"></div>
+          <div class="panel-actions">
+            <button id="btn-hof-explore" class="rpg-btn primary" type="button">Keep Exploring</button>
+            <button id="btn-hof-restart" class="rpg-btn accent" type="button">New Game</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile-First Controls Below Viewport (Portrait Game Boy Layout) -->
+    <footer id="controls">
+      <div id="dpad" aria-label="Directional Pad">
+        <button class="dp-btn dp-up" data-dir="up" type="button" aria-label="Up">▲</button>
+        <button class="dp-btn dp-left" data-dir="left" type="button" aria-label="Left">◀</button>
+        <div class="dp-mid"></div>
+        <button class="dp-btn dp-right" data-dir="right" type="button" aria-label="Right">▶</button>
+        <button class="dp-btn dp-down" data-dir="down" type="button" aria-label="Down">▼</button>
+      </div>
+
+      <div class="mid-controls">
+        <button id="btn-menu" class="sys-btn" type="button">MENU</button>
+        <button id="btn-compass-toggle" class="sys-btn" type="button">HINT</button>
+      </div>
+
+      <div class="ab-wrap">
+        <button id="btn-b" class="ab-btn b-round" type="button" aria-label="B Cancel">B</button>
+        <button id="btn-a" class="ab-btn a-round" type="button" aria-label="A Confirm">A</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Pure Static Scripts (Relative Paths, Zero Backend) -->
+  <script src="./data/roster.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/sprites.js" defer></script>
+  <script src="./js/map.js" defer></script>
+  <script src="./js/battle.js" defer></script>
+  <script src="./js/game.js" defer></script>
+</body>
+</html>
